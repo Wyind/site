@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon } from './components/icons.jsx';
+import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, WebringIcon } from './components/icons.jsx';
 import Taskbar from './components/Taskbar.jsx';
 
 const WALLPAPER = 'url("/sitebg.png")';
@@ -45,6 +45,10 @@ export default function App() {
   const [mainPos, setMainPos] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsPos, setSettingsPos] = useState(null);
+  const [showWebring, setShowWebring] = useState(false);
+  const [webringMinimized, setWebringMinimized] = useState(false);
+  const [webringPos, setWebringPos] = useState(null);
+  const [activeWindow, setActiveWindow] = useState('main');
   const [bsod, setBsod] = useState(false);
   const [shutdown, setShutdown] = useState(false);
   const [ctxMenu, setCtxMenu] = useState(null);
@@ -58,6 +62,8 @@ export default function App() {
 
   const windowRef = useRef(null);
   const iconRef = useRef(null);
+  const webringWindowRef = useRef(null);
+  const webringIconRef = useRef(null);
   const bootAudioRef = useRef(null);
   const bootTimersRef = useRef([]);
   const fadeIntervalRef = useRef(null);
@@ -266,12 +272,16 @@ export default function App() {
     setIsOpen(false);
     setIsMinimized(false);
     setMaximized(false);
+    setShowWebring(false);
+    setWebringMinimized(false);
+    setShowSettings(false);
     setShutdown(false);
     setBsod(false);
     startBoot();
   }
 
   function focusWindow() {
+    setActiveWindow('main');
     requestAnimationFrame(() => {
       const el = windowRef.current;
       if (el) el.focus({ preventScroll: true });
@@ -295,6 +305,37 @@ export default function App() {
     } else {
       setIsMinimized(true);
     }
+  }
+
+  function focusWebring() {
+    setActiveWindow('webring');
+    requestAnimationFrame(() => {
+      const el = webringWindowRef.current;
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+
+  function openWebring() {
+    setShowWebring(true);
+    setWebringMinimized(false);
+    focusWebring();
+  }
+
+  function toggleWebring() {
+    if (webringMinimized) {
+      setWebringMinimized(false);
+      focusWebring();
+    } else {
+      setWebringMinimized(true);
+    }
+  }
+
+  function closeWebring() {
+    setShowWebring(false);
+    setWebringMinimized(false);
+    requestAnimationFrame(() => {
+      if (webringIconRef.current) webringIconRef.current.focus();
+    });
   }
 
   function openAt(section) {
@@ -327,18 +368,20 @@ export default function App() {
     }
   }
 
+  const WINDOW_DRAG_TARGETS = {
+    main: { selector: '.site-window', setPos: setMainPos },
+    settings: { selector: '.settings-window', setPos: setSettingsPos },
+    boot: { selector: '.loading-dialog', setPos: setBootPos },
+    webring: { selector: '.webring-window', setPos: setWebringPos },
+  };
+
   // Windows 98 Wireframe Window Dragging
   function startWindowDrag(e, targetType) {
     if (e.button !== 0 || e.target.closest('.title-bar-controls, button, a')) return;
     if (targetType === 'main' && maximized) return;
 
-    const windowSelector = targetType === 'main'
-      ? '.site-window'
-      : targetType === 'settings'
-        ? '.settings-window'
-        : '.loading-dialog';
-
-    const el = e.currentTarget.closest(windowSelector);
+    const target = WINDOW_DRAG_TARGETS[targetType];
+    const el = target && e.currentTarget.closest(target.selector);
     if (!el) return;
 
     const rect = el.getBoundingClientRect();
@@ -364,13 +407,7 @@ export default function App() {
       setDragOutline(null);
 
       // Teleport window to outline's final position
-      if (targetType === 'main') {
-        setMainPos({ x: currentX, y: currentY });
-      } else if (targetType === 'settings') {
-        setSettingsPos({ x: currentX, y: currentY });
-      } else if (targetType === 'boot') {
-        setBootPos({ x: currentX, y: currentY });
-      }
+      target.setPos({ x: currentX, y: currentY });
     }
 
     window.addEventListener('pointermove', onPointerMove);
@@ -422,6 +459,16 @@ export default function App() {
           <span className="desktop-icon-label">wyind</span>
         </button>
 
+        <button
+          type="button"
+          ref={webringIconRef}
+          className="desktop-icon"
+          onClick={openWebring}
+        >
+          <WebringIcon />
+          <span className="desktop-icon-label">Ryans Webring</span>
+        </button>
+
         {settings.desktopSettingsIcon && (
           <button
             type="button"
@@ -461,7 +508,7 @@ export default function App() {
 
       <div
         ref={windowRef}
-        className={'window site-window' + (maximized ? ' is-max' : '') + (glitching && settings.glitch ? ' is-glitch' : '')}
+        className={'window site-window' + (maximized ? ' is-max' : '') + (activeWindow === 'main' ? ' is-active' : '') + (glitching && settings.glitch ? ' is-glitch' : '')}
         hidden={!isOpen || isMinimized}
         tabIndex={-1}
         style={
@@ -469,12 +516,18 @@ export default function App() {
             ? { left: `${mainPos.x}px`, top: `${mainPos.y}px`, right: 'auto', marginInline: 0 }
             : undefined
         }
-        onPointerDown={() => setCtxMenu(null)}
+        onPointerDown={() => {
+          setCtxMenu(null);
+          setActiveWindow('main');
+        }}
       >
         <div
           className="title-bar active"
           onDoubleClick={toggleMax}
-          onPointerDown={(e) => startWindowDrag(e, 'main')}
+          onPointerDown={(e) => {
+            setActiveWindow('main');
+            startWindowDrag(e, 'main');
+          }}
         >
           <span className="title-bar-text">wyind</span>
           <div className="title-bar-controls">
@@ -744,6 +797,55 @@ export default function App() {
         </div>
       )}
 
+      {showWebring && (
+        <div
+          ref={webringWindowRef}
+          className={'window webring-window' + (activeWindow === 'webring' ? ' is-active' : '')}
+          hidden={webringMinimized}
+          role="dialog"
+          aria-modal="false"
+          aria-label="Ryans Webring"
+          tabIndex={-1}
+          style={
+            webringPos
+              ? { left: `${webringPos.x}px`, top: `${webringPos.y}px`, transform: 'none' }
+              : undefined
+          }
+          onPointerDown={() => {
+            setCtxMenu(null);
+            setActiveWindow('webring');
+          }}
+        >
+          <div
+            className="title-bar active"
+            onPointerDown={(e) => {
+              setActiveWindow('webring');
+              startWindowDrag(e, 'webring');
+            }}
+          >
+            <span className="title-bar-text">Ryans Webring</span>
+            <div className="title-bar-controls">
+              <button type="button" aria-label="Minimize" onClick={() => setWebringMinimized(true)} />
+              <button type="button" aria-label="Close" onClick={closeWebring} />
+            </div>
+          </div>
+
+          <div className="window-body">
+            <div className="webring-header">
+              <WebringIcon />
+              <div className="webring-info">
+                <p className="webring-title">Ryans Webring</p>
+                <p className="webring-desc">Ryan and Friends</p>
+              </div>
+            </div>
+
+            <div className="webring-widget-wrap">
+              <webring-nav from="wyind"></webring-nav>
+            </div>
+          </div>
+        </div>
+      )}
+
       {dragOutline && (
         <div
           className="window-drag-outline"
@@ -767,6 +869,10 @@ export default function App() {
         showSettings={showSettings}
         onToggleSettings={() => setShowSettings((v) => !v)}
         onOpenSettings={() => setShowSettings(true)}
+        showWebring={showWebring}
+        webringMinimized={webringMinimized}
+        onToggleWebring={toggleWebring}
+        onOpenWebring={openWebring}
         muted={settings.muted}
         onToggleMute={() => updateSetting('muted', !settings.muted)}
       />

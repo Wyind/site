@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, StartGlyph } from './icons.jsx';
+import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, StartGlyph, WebringIcon } from './icons.jsx';
 
 export default function Taskbar({
   isOpen,
@@ -12,6 +12,10 @@ export default function Taskbar({
   showSettings,
   onToggleSettings,
   onOpenSettings,
+  showWebring,
+  webringMinimized,
+  onToggleWebring,
+  onOpenWebring,
   muted,
   onToggleMute,
 }) {
@@ -100,6 +104,17 @@ export default function Taskbar({
               <SettingsIcon small />
               <span>Settings</span>
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setStartOpen(false);
+                onOpenWebring();
+              }}
+            >
+              <WebringIcon small />
+              <span>Ryans Webring</span>
+            </button>
             <div className="start-sep" />
             <button type="button" role="menuitem" onClick={() => nav('about')}>
               About
@@ -162,6 +177,18 @@ export default function Taskbar({
         >
           <SettingsIcon small />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Settings</span>
+        </button>
+      )}
+
+      {showWebring && (
+        <button
+          type="button"
+          className={'taskbar-window' + (!webringMinimized ? ' is-open is-pressed' : '')}
+          onClick={onToggleWebring}
+          title={!webringMinimized ? 'Click to minimize Ryans Webring' : 'Click to restore Ryans Webring'}
+        >
+          <WebringIcon small />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ryans Webring</span>
         </button>
       )}
 
