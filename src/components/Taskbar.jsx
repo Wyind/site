@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, StartGlyph, WebringIcon } from './icons.jsx';
+import { BrowserIcon, ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, StartGlyph, WebringIcon } from './icons.jsx';
 
 export default function Taskbar({
   isOpen,
@@ -16,6 +16,10 @@ export default function Taskbar({
   webringMinimized,
   onToggleWebring,
   onOpenWebring,
+  showBrowser,
+  browserMinimized,
+  onToggleBrowser,
+  onOpenBrowser,
   muted,
   onToggleMute,
 }) {
@@ -115,6 +119,17 @@ export default function Taskbar({
               <WebringIcon small />
               <span>Ryans Webring</span>
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setStartOpen(false);
+                onOpenBrowser();
+              }}
+            >
+              <BrowserIcon small />
+              <span>Web Browser</span>
+            </button>
             <div className="start-sep" />
             <button type="button" role="menuitem" onClick={() => nav('about')}>
               About
@@ -189,6 +204,18 @@ export default function Taskbar({
         >
           <WebringIcon small />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ryans Webring</span>
+        </button>
+      )}
+
+      {showBrowser && (
+        <button
+          type="button"
+          className={'taskbar-window' + (!browserMinimized ? ' is-open is-pressed' : '')}
+          onClick={onToggleBrowser}
+          title={!browserMinimized ? 'Click to minimize Web Browser' : 'Click to restore Web Browser'}
+        >
+          <BrowserIcon small />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Web Browser</span>
         </button>
       )}
 

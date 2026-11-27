@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, WebringIcon } from './components/icons.jsx';
+import { BrowserIcon, ComputerIcon, SettingsIcon, SpeakerIcon, SpeakerOffIcon, WebringIcon } from './components/icons.jsx';
+import BrowserWindow from './components/BrowserWindow.jsx';
 import Taskbar from './components/Taskbar.jsx';
 
 const WALLPAPER = 'url("/sitebg.png")';
@@ -48,6 +49,12 @@ export default function App() {
   const [showWebring, setShowWebring] = useState(false);
   const [webringMinimized, setWebringMinimized] = useState(false);
   const [webringPos, setWebringPos] = useState(null);
+  const [showBrowser, setShowBrowser] = useState(false);
+  const [browserMinimized, setBrowserMinimized] = useState(false);
+  const [browserMaximized, setBrowserMaximized] = useState(false);
+  const [browserPos, setBrowserPos] = useState(null);
+  const [browserConfirmed, setBrowserConfirmed] = useState(false);
+  const [browserConfirmPos, setBrowserConfirmPos] = useState(null);
   const [activeWindow, setActiveWindow] = useState('main');
   const [bsod, setBsod] = useState(false);
   const [shutdown, setShutdown] = useState(false);
@@ -64,6 +71,9 @@ export default function App() {
   const iconRef = useRef(null);
   const webringWindowRef = useRef(null);
   const webringIconRef = useRef(null);
+  const browserWindowRef = useRef(null);
+  const browserIconRef = useRef(null);
+  const browserConfirmYesRef = useRef(null);
   const bootAudioRef = useRef(null);
   const bootTimersRef = useRef([]);
   const fadeIntervalRef = useRef(null);
@@ -97,13 +107,17 @@ export default function App() {
           cancelBoot();
           return;
         }
+        if (showBrowser && !browserConfirmed && !browserMinimized) {
+          closeBrowser();
+          return;
+        }
         setCtxMenu(null);
         setShowSettings(false);
       }
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [bsod, booting]);
+  }, [bsod, booting, showBrowser, browserConfirmed, browserMinimized]);
 
   useEffect(() => {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -180,6 +194,12 @@ export default function App() {
   useEffect(() => {
     if (shutdown && shutdownBtnRef.current) shutdownBtnRef.current.focus();
   }, [shutdown]);
+
+  useEffect(() => {
+    if (showBrowser && !browserConfirmed && !browserMinimized && browserConfirmYesRef.current) {
+      browserConfirmYesRef.current.focus();
+    }
+  }, [showBrowser, browserConfirmed, browserMinimized]);
 
   function cancelBoot() {
     bootTimersRef.current.forEach((t) => {
@@ -274,6 +294,11 @@ export default function App() {
     setMaximized(false);
     setShowWebring(false);
     setWebringMinimized(false);
+    setShowBrowser(false);
+    setBrowserMinimized(false);
+    setBrowserMaximized(false);
+    setBrowserConfirmed(false);
+    setBrowserConfirmPos(null);
     setShowSettings(false);
     setShutdown(false);
     setBsod(false);
@@ -338,6 +363,57 @@ export default function App() {
     });
   }
 
+  function focusBrowser() {
+    setActiveWindow('browser');
+    requestAnimationFrame(() => {
+      const el = browserWindowRef.current;
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+
+  function openBrowser() {
+    if (!showBrowser) {
+      setShowBrowser(true);
+      setBrowserMinimized(false);
+      setBrowserConfirmed(false);
+      setBrowserConfirmPos(null);
+      setActiveWindow('browser');
+      return;
+    }
+    setBrowserMinimized(false);
+    focusBrowser();
+  }
+
+  function confirmBrowserConnect() {
+    setBrowserConfirmed(true);
+    setBrowserConfirmPos(null);
+    focusBrowser();
+  }
+
+  function toggleBrowser() {
+    if (browserMinimized) {
+      setBrowserMinimized(false);
+      focusBrowser();
+    } else {
+      setBrowserMinimized(true);
+    }
+  }
+
+  function closeBrowser() {
+    setShowBrowser(false);
+    setBrowserMinimized(false);
+    setBrowserMaximized(false);
+    setBrowserConfirmed(false);
+    setBrowserConfirmPos(null);
+    requestAnimationFrame(() => {
+      if (browserIconRef.current) browserIconRef.current.focus();
+    });
+  }
+
+  function toggleBrowserMax() {
+    setBrowserMaximized((v) => !v);
+  }
+
   function openAt(section) {
     setCtxMenu(null);
     openWyind();
@@ -373,12 +449,14 @@ export default function App() {
     settings: { selector: '.settings-window', setPos: setSettingsPos },
     boot: { selector: '.loading-dialog', setPos: setBootPos },
     webring: { selector: '.webring-window', setPos: setWebringPos },
+    browser: { selector: '.browser-window', setPos: setBrowserPos },
+    browserConfirm: { selector: '.browser-confirm-dialog', setPos: setBrowserConfirmPos },
   };
 
   // Windows 98 Wireframe Window Dragging
   function startWindowDrag(e, targetType) {
     if (e.button !== 0 || e.target.closest('.title-bar-controls, button, a')) return;
-    if (targetType === 'main' && maximized) return;
+    if ((targetType === 'main' && maximized) || (targetType === 'browser' && browserMaximized)) return;
 
     const target = WINDOW_DRAG_TARGETS[targetType];
     const el = target && e.currentTarget.closest(target.selector);
@@ -467,6 +545,16 @@ export default function App() {
         >
           <WebringIcon />
           <span className="desktop-icon-label">Ryans Webring</span>
+        </button>
+
+        <button
+          type="button"
+          ref={browserIconRef}
+          className="desktop-icon"
+          onClick={openBrowser}
+        >
+          <BrowserIcon />
+          <span className="desktop-icon-label">Web Browser</span>
         </button>
 
         {settings.desktopSettingsIcon && (
@@ -846,6 +934,68 @@ export default function App() {
         </div>
       )}
 
+      <BrowserWindow
+        isOpen={showBrowser}
+        isMinimized={browserMinimized}
+        isMaximized={browserMaximized}
+        isActive={activeWindow === 'browser'}
+        isGlitching={glitching}
+        confirmed={browserConfirmed}
+        pos={browserPos}
+        windowRef={browserWindowRef}
+        muted={settings.muted}
+        glitchEnabled={settings.glitch}
+        onFocus={() => {
+          setCtxMenu(null);
+          setActiveWindow('browser');
+        }}
+        onDragStart={(e) => startWindowDrag(e, 'browser')}
+        onMinimize={() => setBrowserMinimized(true)}
+        onToggleMax={toggleBrowserMax}
+        onClose={closeBrowser}
+      />
+
+      {showBrowser && !browserConfirmed && !browserMinimized && (
+        <div
+          className="browser-confirm-dialog window"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="browser-confirm-title"
+          aria-describedby="browser-confirm-desc"
+          style={
+            browserConfirmPos
+              ? { left: `${browserConfirmPos.x}px`, top: `${browserConfirmPos.y}px`, transform: 'none' }
+              : undefined
+          }
+          onPointerDown={() => setCtxMenu(null)}
+        >
+          <div className="title-bar active" onPointerDown={(e) => startWindowDrag(e, 'browserConfirm')}>
+            <span id="browser-confirm-title" className="title-bar-text">
+              World Wide Web
+            </span>
+            <div className="title-bar-controls">
+              <button type="button" aria-label="Close" onClick={closeBrowser} />
+            </div>
+          </div>
+          <div className="window-body">
+            <div className="dialog-body">
+              <BrowserIcon />
+              <p id="browser-confirm-desc">
+                You&apos;re about to connect to the World Wide Web. Are you sure?
+              </p>
+            </div>
+            <div className="dialog-actions">
+              <button type="button" ref={browserConfirmYesRef} onClick={confirmBrowserConnect}>
+                Yes
+              </button>
+              <button type="button" onClick={closeBrowser}>
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {dragOutline && (
         <div
           className="window-drag-outline"
@@ -873,6 +1023,10 @@ export default function App() {
         webringMinimized={webringMinimized}
         onToggleWebring={toggleWebring}
         onOpenWebring={openWebring}
+        showBrowser={showBrowser}
+        browserMinimized={browserMinimized}
+        onToggleBrowser={toggleBrowser}
+        onOpenBrowser={openBrowser}
         muted={settings.muted}
         onToggleMute={() => updateSetting('muted', !settings.muted)}
       />

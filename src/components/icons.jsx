@@ -122,3 +122,36 @@ export function WebringIcon({ small = false }) {
     </svg>
   );
 }
+
+export function BrowserIcon({ small = false }) {
+  const s = small ? 16 : 32;
+  return (
+    <svg width={s} height={s} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="5" y="1" width="6" height="14" fill="#1a3a66" />
+      <rect x="3" y="2" width="10" height="12" fill="#1a3a66" />
+      <rect x="2" y="3" width="12" height="10" fill="#1a3a66" />
+      <rect x="1" y="5" width="14" height="6" fill="#1a3a66" />
+      <rect x="5" y="2" width="6" height="12" fill="#2e61cc" />
+      <rect x="3" y="3" width="10" height="10" fill="#2e61cc" />
+      <rect x="2" y="5" width="12" height="6" fill="#2e61cc" />
+      <rect x="4" y="3" width="4" height="2" fill="#6d90d8" />
+      <rect x="3" y="4" width="2" height="4" fill="#6d90d8" />
+      <rect x="4" y="4" width="1" height="1" fill="#eaf0fb" />
+      <rect x="5" y="5" width="3" height="2" fill="#5fb878" />
+      <rect x="9" y="4" width="3" height="3" fill="#5fb878" />
+      <rect x="7" y="8" width="4" height="4" fill="#5fb878" />
+      <rect x="3" y="9" width="3" height="3" fill="#46965d" />
+      <rect x="11" y="1" width="3" height="1" fill="#f1bd54" />
+      <rect x="12" y="2" width="2" height="1" fill="#f8cc80" />
+      <rect x="13" y="3" width="1" height="2" fill="#f1bd54" />
+      <rect x="11" y="5" width="2" height="1" fill="#f1bd54" />
+      <rect x="9" y="6" width="3" height="1" fill="#f8cc80" />
+      <rect x="7" y="7" width="3" height="1" fill="#f8cc80" />
+      <rect x="5" y="8" width="3" height="1" fill="#f1bd54" />
+      <rect x="3" y="9" width="3" height="1" fill="#f1bd54" />
+      <rect x="2" y="10" width="2" height="1" fill="#f8cc80" />
+      <rect x="1" y="11" width="2" height="2" fill="#f1bd54" />
+      <rect x="1" y="13" width="4" height="1" fill="#b58020" />
+    </svg>
+  );
+}
